@@ -3,7 +3,7 @@
   "info": {
     "title": "EDMRS API",
     "version": "2.1.0",
-    "description": "Electronics Device Maintenance Record System - Backend API",
+    "description": "Electronics Device Maintenance Record System - Backend API v2.1\n\n**Authentication:** Most endpoints require session cookies (edmrs_access) and CSRF token (X-CSRF-Token header). Public endpoints are marked accordingly.\n\n**Roles:** SUPREME_ADMIN, SUPER_ADMIN, CHAIN_ADMIN, BRANCH_ADMIN, OWNER, TECHNICIAN, CHAIN_ENGINEER",
     "contact": {
       "name": "EDMRS Team"
     },
@@ -17,7 +17,7 @@
       "description": "Development server"
     },
     {
-      "url": "https://api.edmrs.com",
+      "url": "http://localhost:5173",
       "description": "Production server"
     }
   ],
@@ -33,7 +33,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-CSRF-Token",
-        "description": "CSRF token for state-changing requests"
+        "description": "CSRF token for state-changing requests (required with cookie auth)"
       }
     },
     "schemas": {
@@ -54,6 +54,10 @@
               "message": {
                 "type": "string",
                 "example": "Invalid input"
+              },
+              "details": {
+                "type": "object",
+                "description": "Additional error details"
               }
             }
           }
@@ -97,7 +101,8 @@
               "CHAIN_ADMIN",
               "BRANCH_ADMIN",
               "OWNER",
-              "TECHNICIAN"
+              "TECHNICIAN",
+              "CHAIN_ENGINEER"
             ]
           },
           "status": {
@@ -406,7 +411,9 @@
             "type": "string",
             "enum": [
               "ACTIVE",
-              "INACTIVE"
+              "INACTIVE",
+              "MERGED",
+              "DELETED"
             ]
           }
         }
@@ -442,14 +449,298 @@
             "format": "date-time"
           }
         }
+      },
+      "Issue": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_PROGRESS",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignedTo": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 25
+          },
+          "total": {
+            "type": "number",
+            "example": 100
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 4
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128,
+            "example": "password123"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "csrfToken": {
+            "type": "string"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          },
+          "mfaRequired": {
+            "type": "boolean"
+          },
+          "challengeId": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "LOGIN",
+              "ENROL",
+              "EMAIL"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "totp",
+              "email"
+            ]
+          },
+          "emailHint": {
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "type": "number"
+          },
+          "resendAfterSeconds": {
+            "type": "number"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "role",
+          "name",
+          "email",
+          "countryCode"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "OWNER",
+              "TECHNICIAN"
+            ],
+            "example": "OWNER"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "John Doe"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "mobile": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "+1234567890"
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "example": "US"
+          }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING"
+            ]
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "businessGroup": {
+            "type": "string"
+          },
+          "emailHint": {
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "type": "number"
+          },
+          "resendAfterSeconds": {
+            "type": "number"
+          }
+        }
+      },
+      "RegisterConfirmRequest": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "code"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "example": "123456"
+          }
+        }
+      },
+      "DeviceCreateRequest": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "example": "Device Label"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "serialNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2024-01-15"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "confirmDuplicateSerial": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ServiceRecordCreateRequest": {
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000,
+            "example": "Replaced faulty component"
+          },
+          "submissionKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$"
+          }
+        }
       }
     }
   },
   "security": [
     {
-      "cookieAuth": []
-    },
-    {
+      "cookieAuth": [],
       "csrfToken": []
     }
   ],
@@ -461,7 +752,7 @@
       "name": "Regions, Business Groups and settings"
     },
     {
-      "name": "Clients, branches and accounts"
+      "name": "Clients, chains and branches"
     },
     {
       "name": "Catalog (products, service categories)"
@@ -489,7 +780,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Sign in with email and password",
-        "description": "SRS: FR-AU-001, FR-AU-006, FR-AU-007, FR-AU-010, NFR-SEC-002, NFR-SEC-006",
+        "description": "SRS: FR-AU-001, FR-AU-006, FR-AU-007, FR-AU-010, NFR-SEC-002, NFR-SEC-006\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -497,7 +788,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Success"
+                  "$ref": "#/components/schemas/LoginResponse"
                 }
               }
             }
@@ -538,7 +829,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/LoginRequest"
               }
             }
           }
@@ -552,7 +843,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Second sign-in step: the emailed code, a TOTP code, or the first code of a required enrolment",
-        "description": "SRS: FR-AU-007, NFR-SEC-007",
+        "description": "SRS: FR-AU-007, NFR-SEC-007\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -581,7 +872,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challengeId",
+                  "code"
+                ]
               }
             }
           }
@@ -595,7 +898,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Email a new sign-in code for an email challenge (once a minute, 5 codes per sign-in)",
-        "description": "SRS: FR-AU-007, NFR-SEC-006",
+        "description": "SRS: FR-AU-007, NFR-SEC-006\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -634,7 +937,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challengeId"
+                ]
               }
             }
           }
@@ -648,7 +959,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Two-factor status of the signed-in account",
-        "description": "SRS: FR-AU-007",
+        "description": "SRS: FR-AU-007\n\n**Required Roles:** any\n\n**Authentication:** Required (any authenticated user)",
         "parameters": [],
         "responses": {
           "200": {
@@ -670,7 +981,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Start TOTP enrolment: a new secret, its otpauth URI and QR code (SVG)",
-        "description": "SRS: FR-AU-007",
+        "description": "SRS: FR-AU-007\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -679,6 +990,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -692,7 +1023,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Finish TOTP enrolment with a code from the authenticator app",
-        "description": "SRS: FR-AU-007",
+        "description": "SRS: FR-AU-007\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -714,6 +1045,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -721,7 +1072,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challengeId",
+                  "code"
+                ]
               }
             }
           }
@@ -734,7 +1097,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Turn TOTP off with a current code (refused while it is required)",
-        "description": "SRS: FR-AU-007",
+        "description": "SRS: FR-AU-007\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -749,6 +1112,26 @@
           },
           "400": {
             "description": "Error: INVALID_TOTP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -773,7 +1156,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
               }
             }
           }
@@ -786,7 +1177,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Make TOTP required or optional for a Supreme or Super Admin account",
-        "description": "SRS: FR-AU-007, NFR-SEC-007",
+        "description": "SRS: FR-AU-007, NFR-SEC-007\n\n**Required Roles:** Supreme Admin",
         "parameters": [
           {
             "name": "id",
@@ -810,6 +1201,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -826,7 +1237,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "required": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "required"
+                ]
               }
             }
           }
@@ -839,7 +1258,7 @@
           "Authentication and sign-up"
         ],
         "summary": "The signed-in user",
-        "description": "SRS: FR-AU-001, FR-AU-006",
+        "description": "SRS: FR-AU-001, FR-AU-006\n\n**Required Roles:** any\n\n**Authentication:** Required (any authenticated user)",
         "parameters": [],
         "responses": {
           "200": {
@@ -861,7 +1280,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Sign out and end the session",
-        "description": "SRS: NFR-SEC-002",
+        "description": "SRS: NFR-SEC-002\n\n**Required Roles:** any\n\n**Authentication:** Required (any authenticated user)",
         "parameters": [],
         "responses": {
           "200": {
@@ -883,7 +1302,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Request a 6-digit password reset code by email (same answer whether or not the account exists)",
-        "description": "SRS: FR-AU-008, NFR-SEC-006",
+        "description": "SRS: FR-AU-008, NFR-SEC-006\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -912,7 +1331,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -926,7 +1353,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Set a new password with the emailed code (single use, 10 minutes, 5 tries)",
-        "description": "SRS: FR-AU-008, FR-AU-009",
+        "description": "SRS: FR-AU-008, FR-AU-009\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -955,7 +1382,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code",
+                  "password"
+                ]
               }
             }
           }
@@ -969,7 +1412,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Sign-up request for an individual owner or individual technician",
-        "description": "SRS: FR-AU-002, FR-AU-004, BR-03",
+        "description": "SRS: FR-AU-002, FR-AU-004, BR-03\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -978,6 +1421,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Registration request created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
                 }
               }
             }
@@ -1018,7 +1471,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/RegisterRequest"
               }
             }
           }
@@ -1032,7 +1485,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Confirm the sign-up email address with the emailed 6-digit code (not in the v2.1 API table; required by FR-AU-003)",
-        "description": "SRS: FR-AU-003",
+        "description": "SRS: FR-AU-003\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -1040,7 +1493,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Success"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING"
+                      ]
+                    },
+                    "emailConfirmed": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -1061,7 +1529,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/RegisterConfirmRequest"
               }
             }
           }
@@ -1075,7 +1543,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Countries open for sign-up (an active region with an active Business Group)",
-        "description": "SRS: FR-RG-002",
+        "description": "SRS: FR-RG-002\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -1098,7 +1566,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Demo deployments only (EDMRS_DEMO_OUTBOX=1): emails of the last 24 hours",
-        "description": "SRS: SRS 2.4",
+        "description": "SRS: SRS 2.4\n\n**Authentication:** Not required (public endpoint)",
         "parameters": [],
         "responses": {
           "200": {
@@ -1131,7 +1599,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Update the caller's name and mobile",
-        "description": "SRS: FR-US-005",
+        "description": "SRS: FR-US-005\n\n**Required Roles:** any\n\n**Authentication:** Required (any authenticated user)",
         "parameters": [],
         "responses": {
           "200": {
@@ -1150,7 +1618,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -1163,7 +1639,7 @@
           "Authentication and sign-up"
         ],
         "summary": "Change the password (also replaces a temporary password)",
-        "description": "SRS: FR-US-005, FR-AU-006, FR-AU-009",
+        "description": "SRS: FR-US-005, FR-AU-006, FR-AU-009\n\n**Required Roles:** any\n\n**Authentication:** Required (any authenticated user)",
         "parameters": [],
         "responses": {
           "200": {
@@ -1192,7 +1668,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ]
               }
             }
           }
@@ -1205,7 +1693,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Regions with their status and settings",
-        "description": "SRS: FR-RG-001",
+        "description": "SRS: FR-RG-001\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1217,6 +1705,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1225,7 +1733,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Create a region with its settings (one per country)",
-        "description": "SRS: FR-RG-001",
+        "description": "SRS: FR-RG-001\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1234,6 +1742,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1254,7 +1782,35 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "countryCode": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "dateFormat": {
+                    "type": "string"
+                  },
+                  "numberFormat": {
+                    "type": "string"
+                  },
+                  "supportEmail": {
+                    "type": "string"
+                  },
+                  "supportPhone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "countryCode",
+                  "name",
+                  "timeZone"
+                ]
               }
             }
           }
@@ -1267,7 +1823,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Update a region and its settings",
-        "description": "SRS: FR-RG-001",
+        "description": "SRS: FR-RG-001\n\n**Required Roles:** Supreme Admin",
         "parameters": [
           {
             "name": "id",
@@ -1287,6 +1843,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1317,7 +1893,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "countryCode": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "dateFormat": {
+                    "type": "string"
+                  },
+                  "numberFormat": {
+                    "type": "string"
+                  },
+                  "supportEmail": {
+                    "type": "string"
+                  },
+                  "supportPhone": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -1330,7 +1929,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Activate or deactivate a region (deactivation signs out and blocks every user beneath it)",
-        "description": "SRS: FR-RG-001, FR-AU-012",
+        "description": "SRS: FR-RG-001, FR-AU-012\n\n**Required Roles:** Supreme Admin",
         "parameters": [
           {
             "name": "id",
@@ -1354,6 +1953,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -1370,7 +1989,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -1383,7 +2010,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "All Business Groups with counts",
-        "description": "SRS: FR-SA-001",
+        "description": "SRS: FR-SA-001\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1395,6 +2022,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1403,7 +2050,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Create a Business Group",
-        "description": "SRS: FR-SA-001, BR-01",
+        "description": "SRS: FR-SA-001, BR-01\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1425,6 +2072,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1432,7 +2099,31 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "regionId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "regionId"
+                ]
               }
             }
           }
@@ -1445,7 +2136,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "One Business Group (Super Admin: its own only)",
-        "description": "SRS: FR-SA-001, FR-SA-003",
+        "description": "SRS: FR-SA-001, FR-SA-003\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1465,6 +2156,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1486,7 +2197,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Update a Business Group profile (Super Admin: its own only; regionId for Supreme Admin only)",
-        "description": "SRS: FR-SA-001, FR-SA-003",
+        "description": "SRS: FR-SA-001, FR-SA-003\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1520,6 +2231,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -1536,7 +2267,27 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "regionId": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -1549,7 +2300,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Activate or deactivate a Business Group",
-        "description": "SRS: FR-SA-001, FR-AU-012",
+        "description": "SRS: FR-SA-001, FR-AU-012\n\n**Required Roles:** Supreme Admin",
         "parameters": [
           {
             "name": "id",
@@ -1573,6 +2324,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -1589,7 +2360,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -1602,7 +2381,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "The group logo image",
-        "description": "SRS: FR-SA-003",
+        "description": "SRS: FR-SA-003\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1622,6 +2401,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1643,7 +2442,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Upload the group logo (raw PNG or JPEG body, at most 512 KB and 1000 x 1000 px)",
-        "description": "SRS: FR-SA-003, NFR-PRIV-001",
+        "description": "SRS: FR-SA-003, NFR-PRIV-001\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1669,6 +2468,26 @@
           },
           "400": {
             "description": "Error: LOGO_DIMENSIONS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -1706,7 +2525,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Points posted to both ledgers per future registration",
-        "description": "SRS: FR-SA-004",
+        "description": "SRS: FR-SA-004\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1715,6 +2534,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1726,7 +2565,7 @@
           "Regions, Business Groups and settings"
         ],
         "summary": "Set points per future registration (0 to 100,000; audit-logged)",
-        "description": "SRS: FR-SA-004",
+        "description": "SRS: FR-SA-004\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1738,6 +2577,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -1745,7 +2604,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "pointsPerDevice": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pointsPerDevice"
+                ]
               }
             }
           }
@@ -1758,13 +2625,14 @@
           "Clients, chains and branches"
         ],
         "summary": "Clients in the caller's scope (Super Admin: its group; Chain Admin and Owner: their own)",
-        "description": "SRS: FR-SU-002",
+        "description": "SRS: FR-SU-002\n\n**Required Roles:** Super Admin, Chain Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -1773,13 +2641,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -1806,6 +2675,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -1840,6 +2710,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -1848,7 +2738,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Create a chain (with its first Chain Admin) or an individual owner (with one branch and one Owner account)",
-        "description": "SRS: FR-SU-001, FR-AU-005, BR-02",
+        "description": "SRS: FR-SU-001, FR-AU-005, BR-02\n\n**Required Roles:** Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -1857,6 +2747,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1877,7 +2787,46 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "registrationNumber": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "chainAdmin": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "name"
+                ]
               }
             }
           }
@@ -1890,7 +2839,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Update a client (own group only)",
-        "description": "SRS: FR-SU-002",
+        "description": "SRS: FR-SU-002\n\n**Required Roles:** Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1914,6 +2863,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -1930,7 +2899,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "registrationNumber": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -1943,7 +2935,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Deactivate or reactivate a client (its users are signed out and blocked; data is kept)",
-        "description": "SRS: FR-SU-002, FR-AU-012",
+        "description": "SRS: FR-SU-002, FR-AU-012\n\n**Required Roles:** Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -1967,6 +2959,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -1983,7 +2995,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -1996,7 +3016,7 @@
           "Clients, chains and branches"
         ],
         "summary": "A chain client's logo image",
-        "description": "SRS: FR-CH-001",
+        "description": "SRS: FR-CH-001\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin, Branch Admin, Chain Engineer, Owner, Technician",
         "parameters": [
           {
             "name": "id",
@@ -2016,6 +3036,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2037,7 +3077,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Upload a chain client's logo (raw PNG or JPEG body, at most 512 KB and 1000 x 1000 px)",
-        "description": "SRS: FR-CH-001, NFR-PRIV-001",
+        "description": "SRS: FR-CH-001, NFR-PRIV-001\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -2063,6 +3103,26 @@
           },
           "400": {
             "description": "Error: LOGO_DIMENSIONS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -2100,7 +3160,7 @@
           "Clients, chains and branches"
         ],
         "summary": "The Chain Admin's own chain profile",
-        "description": "SRS: FR-CH-001",
+        "description": "SRS: FR-CH-001\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2109,6 +3169,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2120,7 +3200,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Update the chain profile",
-        "description": "SRS: FR-CH-001",
+        "description": "SRS: FR-CH-001\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2132,6 +3212,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -2139,7 +3239,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "registrationNumber": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -2152,7 +3275,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Devices by branch and product; devices serviced in the last 30 and 90 days",
-        "description": "SRS: FR-DB-003",
+        "description": "SRS: FR-DB-003\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2161,6 +3284,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2174,7 +3317,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Branches in the caller's scope (Super Admin: names only)",
-        "description": "SRS: FR-CH-002",
+        "description": "SRS: FR-CH-002\n\n**Required Roles:** Super Admin, Chain Admin, Branch Admin",
         "parameters": [
           {
             "name": "status",
@@ -2188,6 +3331,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -2196,6 +3340,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -2212,6 +3357,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -2220,7 +3385,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Create a branch, optionally with its first Branch Admin",
-        "description": "SRS: FR-CH-002, FR-CH-003, FR-AU-005",
+        "description": "SRS: FR-CH-002, FR-CH-003, FR-AU-005\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2229,6 +3394,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2249,7 +3434,37 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "branchAdmin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "code"
+                ]
               }
             }
           }
@@ -2262,7 +3477,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Update a branch (status ACTIVE or INACTIVE)",
-        "description": "SRS: FR-CH-002",
+        "description": "SRS: FR-CH-002\n\n**Required Roles:** Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -2282,6 +3497,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2312,7 +3547,33 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "contactName": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -2325,7 +3586,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Soft-delete a branch (refused while it has active devices)",
-        "description": "SRS: FR-CH-002, BR-16",
+        "description": "SRS: FR-CH-002, BR-16\n\n**Required Roles:** Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -2345,6 +3606,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2378,7 +3659,7 @@
           "Clients, chains and branches"
         ],
         "summary": "What a merge would move: devices, issues and Branch Admins",
-        "description": "SRS: FR-CH-004",
+        "description": "SRS: FR-CH-004\n\n**Required Roles:** Chain Admin",
         "parameters": [
           {
             "name": "sourceIds",
@@ -2420,6 +3701,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -2449,7 +3750,7 @@
           "Clients, chains and branches"
         ],
         "summary": "Merge branches in one transaction (devices with their QR tokens, service records and issues, Branch Admins and branch technicians move to the target)",
-        "description": "SRS: FR-CH-005, BR-16, NFR-REL-001",
+        "description": "SRS: FR-CH-005, BR-16, NFR-REL-001\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2464,6 +3765,26 @@
           },
           "400": {
             "description": "Error: MERGE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -2498,7 +3819,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "sourceIds": {
+                    "type": "string"
+                  },
+                  "targetId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sourceIds",
+                  "targetId"
+                ]
               }
             }
           }
@@ -2511,7 +3844,7 @@
           "Accounts and profile"
         ],
         "summary": "Sign-up requests waiting for the Business Group (confirmed email, not expired)",
-        "description": "SRS: FR-AU-003, FR-AU-004",
+        "description": "SRS: FR-AU-003, FR-AU-004\n\n**Required Roles:** Super Admin",
         "parameters": [
           {
             "name": "status",
@@ -2533,6 +3866,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2543,7 +3896,7 @@
           "Accounts and profile"
         ],
         "summary": "Approve (creates the account, emails a temporary password) or reject (reason required, emailed)",
-        "description": "SRS: FR-AU-003, FR-AU-005, BR-02",
+        "description": "SRS: FR-AU-003, FR-AU-005, BR-02\n\n**Required Roles:** Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -2563,6 +3916,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2593,7 +3966,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
               }
             }
           }
@@ -2606,13 +3990,14 @@
           "Accounts and profile"
         ],
         "summary": "Accounts the caller manages, optionally of one role, technician kind or chain",
-        "description": "SRS: FR-SA-001, FR-SU-003, FR-US-004",
+        "description": "SRS: FR-SA-001, FR-SU-003, FR-US-004\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -2621,13 +4006,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -2654,6 +4040,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -2689,6 +4076,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -2705,6 +4093,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2715,7 +4123,7 @@
           "Accounts and profile"
         ],
         "summary": "Create a Super Admin (of one Business Group) or a Supreme Admin",
-        "description": "SRS: FR-SA-001, FR-AU-005",
+        "description": "SRS: FR-SA-001, FR-AU-005\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2738,6 +4146,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Error: EMAIL_IN_USE",
             "content": {
@@ -2754,7 +4182,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  },
+                  "businessGroupId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "role",
+                  "name",
+                  "email"
+                ]
               }
             }
           }
@@ -2767,7 +4217,7 @@
           "Accounts and profile"
         ],
         "summary": "Add a Chain Admin to a chain of the group",
-        "description": "SRS: FR-SU-002, FR-AU-005",
+        "description": "SRS: FR-SU-002, FR-AU-005\n\n**Required Roles:** Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2776,6 +4226,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2806,7 +4276,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "clientId",
+                  "name",
+                  "email"
+                ]
               }
             }
           }
@@ -2819,7 +4308,7 @@
           "Accounts and profile"
         ],
         "summary": "Create a Branch Admin for one active branch of the chain",
-        "description": "SRS: FR-US-001, FR-AU-005",
+        "description": "SRS: FR-US-001, FR-AU-005\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2828,6 +4317,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2858,7 +4367,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branchId",
+                  "name",
+                  "email"
+                ]
               }
             }
           }
@@ -2871,7 +4399,7 @@
           "Accounts and profile"
         ],
         "summary": "Create a chain technician (with branchId: serves that branch; without: every branch of the chain)",
-        "description": "SRS: FR-US-002, FR-AU-005",
+        "description": "SRS: FR-US-002, FR-AU-005\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2880,6 +4408,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2910,7 +4458,25 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "branchId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ]
               }
             }
           }
@@ -2923,7 +4489,7 @@
           "Accounts and profile"
         ],
         "summary": "Add an individual technician of the same group to the chain by email",
-        "description": "SRS: FR-US-003, BR-15",
+        "description": "SRS: FR-US-003, BR-15\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -2932,6 +4498,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2962,7 +4548,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -2975,7 +4569,7 @@
           "Accounts and profile"
         ],
         "summary": "Remove an added individual technician (id = technician user id) from the chain; the account stays active",
-        "description": "SRS: FR-US-003",
+        "description": "SRS: FR-US-003\n\n**Required Roles:** Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -2995,6 +4589,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3018,7 +4632,7 @@
           "Accounts and profile"
         ],
         "summary": "The chain's Chain Engineers, active and removed",
-        "description": "SRS: FR-US-002",
+        "description": "SRS: FR-US-002\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -3030,6 +4644,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -3038,7 +4672,7 @@
           "Accounts and profile"
         ],
         "summary": "Create a Chain Engineer (read-only access to the chain's issues)",
-        "description": "SRS: FR-US-002, FR-AU-005",
+        "description": "SRS: FR-US-002, FR-AU-005\n\n**Required Roles:** Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -3047,6 +4681,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3067,7 +4721,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ]
               }
             }
           }
@@ -3080,7 +4749,7 @@
           "Accounts and profile"
         ],
         "summary": "Remove a Chain Engineer; its access to current issues ends at once, solved issues stay readable",
-        "description": "SRS: FR-US-002",
+        "description": "SRS: FR-US-002\n\n**Required Roles:** Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3100,6 +4769,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3133,7 +4822,7 @@
           "Accounts and profile"
         ],
         "summary": "Update name and mobile; move a Branch Admin to another branch (Chain Admin)",
-        "description": "SRS: FR-US-001, FR-US-004, FR-SU-003",
+        "description": "SRS: FR-US-001, FR-US-004, FR-SU-003\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3153,6 +4842,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3193,7 +4892,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "mobile": {
+                    "type": "string"
+                  },
+                  "branchId": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -3206,7 +4916,7 @@
           "Accounts and profile"
         ],
         "summary": "Activate or deactivate an account (never your own; never the last active Supreme Admin)",
-        "description": "SRS: FR-SA-002, FR-US-004, FR-AU-012",
+        "description": "SRS: FR-SA-002, FR-US-004, FR-AU-012\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3226,6 +4936,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3266,7 +4986,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -3279,7 +5007,7 @@
           "Accounts and profile"
         ],
         "summary": "Issue a new temporary password; all the account's sessions end",
-        "description": "SRS: FR-AU-011, FR-SU-003, FR-US-004",
+        "description": "SRS: FR-AU-011, FR-SU-003, FR-US-004\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3299,6 +5027,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3332,7 +5070,7 @@
           "Catalog"
         ],
         "summary": "Products and parts of the caller's catalog (readers see active items only)",
-        "description": "SRS: FR-AD-001, FR-AD-002",
+        "description": "SRS: FR-AD-001, FR-AD-002\n\n**Required Roles:** Super Admin, Chain Admin, Branch Admin, Owner, Technician",
         "parameters": [
           {
             "name": "kind",
@@ -3346,14 +5084,16 @@
           {
             "name": "active",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "boolean"
+              "type": "string"
             },
             "description": "Query parameter: active"
           },
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3370,6 +5110,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -3378,7 +5138,7 @@
           "Catalog"
         ],
         "summary": "Create a product or part (Super Admin: group catalog; Chain Admin: chain catalog)",
-        "description": "SRS: FR-AD-001, FR-AD-002",
+        "description": "SRS: FR-AD-001, FR-AD-002\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -3400,6 +5160,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -3407,7 +5187,37 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "brand": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "partCode": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "fits": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ]
               }
             }
           }
@@ -3420,7 +5230,7 @@
           "Catalog"
         ],
         "summary": "Update a product or part",
-        "description": "SRS: FR-AD-001, FR-AD-002",
+        "description": "SRS: FR-AD-001, FR-AD-002\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3454,6 +5264,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -3470,7 +5300,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "brand": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "partCode": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "fits": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -3483,7 +5336,7 @@
           "Catalog"
         ],
         "summary": "Deactivate or reactivate a catalog item (items are never deleted)",
-        "description": "SRS: FR-AD-003",
+        "description": "SRS: FR-AD-003\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -3507,6 +5360,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -3523,7 +5396,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "active"
+                ]
               }
             }
           }
@@ -3536,13 +5417,14 @@
           "Devices, QR and service records"
         ],
         "summary": "Devices in scope, paged, filtered and sorted (retired hidden unless view=retired|all); print=1 for a statement",
-        "description": "SRS: FR-DV-005, FR-DV-006, UI-030-1, BR-11",
+        "description": "SRS: FR-DV-005, FR-DV-006, UI-030-1, BR-11\n\n**Required Roles:** Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -3551,13 +5433,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3584,6 +5467,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3601,6 +5485,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3609,6 +5494,7 @@
           {
             "name": "productId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3617,6 +5503,7 @@
           {
             "name": "product",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3625,6 +5512,7 @@
           {
             "name": "brand",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3642,6 +5530,7 @@
           {
             "name": "registeredFrom",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3650,6 +5539,7 @@
           {
             "name": "registeredTo",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3658,6 +5548,7 @@
           {
             "name": "lastServiceFrom",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3666,6 +5557,7 @@
           {
             "name": "lastServiceTo",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3692,6 +5584,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -3700,7 +5612,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Register a device: Device Code, QR token, sticker status and both accruals in one transaction",
-        "description": "SRS: FR-DV-001, FR-DV-002, FR-DV-003, FR-PL-002, NFR-REL-001",
+        "description": "SRS: FR-DV-001, FR-DV-002, FR-DV-003, FR-PL-002, NFR-REL-001\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [],
         "responses": {
           "200": {
@@ -3713,8 +5625,72 @@
               }
             }
           },
+          "201": {
+            "description": "Device created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "deviceCode": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE"
+                      ]
+                    },
+                    "stickerStatus": {
+                      "type": "string",
+                      "enum": [
+                        "NOT_PRINTED"
+                      ]
+                    },
+                    "branch": {
+                      "$ref": "#/components/schemas/Branch"
+                    },
+                    "client": {
+                      "$ref": "#/components/schemas/Client"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "400": {
             "description": "Error: PRODUCT_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -3739,7 +5715,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/DeviceCreateRequest"
               }
             }
           }
@@ -3752,13 +5728,14 @@
           "Devices, QR and service records"
         ],
         "summary": "The filtered device list as CSV (same filters and sort as GET /devices)",
-        "description": "SRS: FR-DV-009",
+        "description": "SRS: FR-DV-009\n\n**Required Roles:** Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -3767,13 +5744,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3800,6 +5778,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3817,6 +5796,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3825,6 +5805,7 @@
           {
             "name": "productId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3833,6 +5814,7 @@
           {
             "name": "product",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3841,6 +5823,7 @@
           {
             "name": "brand",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3858,6 +5841,7 @@
           {
             "name": "registeredFrom",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3866,6 +5850,7 @@
           {
             "name": "registeredTo",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3874,6 +5859,7 @@
           {
             "name": "lastServiceFrom",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3882,6 +5868,7 @@
           {
             "name": "lastServiceTo",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -3898,6 +5885,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -3908,7 +5915,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Device details and its three newest service records",
-        "description": "SRS: FR-DV-007, FR-TE-002",
+        "description": "SRS: FR-DV-007, FR-TE-002\n\n**Required Roles:** Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "id",
@@ -3932,6 +5939,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -3949,7 +5976,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Update device details (never the Device Code or QR token)",
-        "description": "SRS: FR-DV-004, BR-05",
+        "description": "SRS: FR-DV-004, BR-05\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [
           {
             "name": "id",
@@ -3975,6 +6002,26 @@
           },
           "400": {
             "description": "Error: PRODUCT_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -4009,7 +6056,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "productId": {
+                    "type": "string"
+                  },
+                  "productName": {
+                    "type": "string"
+                  },
+                  "brand": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "serialNumber": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "purchaseDate": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "confirmDuplicateSerial": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -4022,7 +6101,7 @@
           "Devices, QR and service records"
         ],
         "summary": "The device's current QR code as SVG, for its own Owner only; each view audited",
-        "description": "SRS: FR-DV-008, BR-13, FR-AL-001",
+        "description": "SRS: FR-DV-008, BR-13, FR-AL-001\n\n**Required Roles:** Owner",
         "parameters": [
           {
             "name": "id",
@@ -4042,6 +6121,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4075,7 +6174,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Retire a device (no points change)",
-        "description": "SRS: FR-DV-005, BR-06, BR-10",
+        "description": "SRS: FR-DV-005, BR-06, BR-10\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [
           {
             "name": "id",
@@ -4095,6 +6194,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4128,7 +6247,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Reactivate a retired device (no points change)",
-        "description": "SRS: FR-DV-005, BR-06",
+        "description": "SRS: FR-DV-005, BR-06\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [
           {
             "name": "id",
@@ -4148,6 +6267,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4181,7 +6320,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Resolve a scanned token or typed Device Code to the device and its three newest records",
-        "description": "SRS: FR-QR-002, FR-TE-001, FR-TE-002, BR-04, BR-17",
+        "description": "SRS: FR-QR-002, FR-TE-001, FR-TE-002, BR-04, BR-17\n\n**Required Roles:** Technician",
         "parameters": [],
         "responses": {
           "200": {
@@ -4190,6 +6329,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4220,7 +6379,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "deviceCode": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -4233,7 +6400,7 @@
           "Devices, QR and service records"
         ],
         "summary": "Add a service record (10 to 2,000 characters), idempotent by submission key (body submissionKey or Idempotency-Key header)",
-        "description": "SRS: FR-TE-003, FR-SR-001, BR-07, BR-10",
+        "description": "SRS: FR-TE-003, FR-SR-001, BR-07, BR-10\n\n**Required Roles:** Technician",
         "parameters": [
           {
             "name": "id",
@@ -4253,6 +6420,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Service record created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "replay": {
+                      "type": "boolean"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ServiceRecord"
+                    },
+                    "serviceRecords": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ServiceRecord"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4283,7 +6494,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/ServiceRecordCreateRequest"
               }
             }
           }
@@ -4296,13 +6507,14 @@
           "Devices, QR and service records"
         ],
         "summary": "Service history of every device in scope; print=1 for a statement grouped by branch",
-        "description": "SRS: FR-SR-002, UI-030-1, UI-030-5",
+        "description": "SRS: FR-SR-002, UI-030-1, UI-030-5\n\n**Required Roles:** Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -4311,13 +6523,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4344,6 +6557,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4352,6 +6566,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4360,6 +6575,7 @@
           {
             "name": "deviceId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4368,6 +6584,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4376,6 +6593,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4389,6 +6607,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4402,13 +6640,14 @@
           "Devices, QR and service records"
         ],
         "summary": "The filtered service history as CSV",
-        "description": "SRS: FR-SR-002",
+        "description": "SRS: FR-SR-002\n\n**Required Roles:** Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -4417,13 +6656,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4450,6 +6690,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4458,6 +6699,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4466,6 +6708,7 @@
           {
             "name": "deviceId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4474,6 +6717,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4482,6 +6726,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4498,6 +6743,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -4508,7 +6773,7 @@
           "Stickers and reprints"
         ],
         "summary": "Sticker queue: chain devices for the Chain Admin, individual owners' devices for the Super Admin, own branch for a Branch Admin or Owner (at most 500)",
-        "description": "SRS: FR-QR-003, FR-QR-004, BR-12",
+        "description": "SRS: FR-QR-003, FR-QR-004, BR-12\n\n**Required Roles:** Super Admin, Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "stickerStatus",
@@ -4522,6 +6787,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4530,6 +6796,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4538,6 +6805,7 @@
           {
             "name": "registeredFrom",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4546,6 +6814,7 @@
           {
             "name": "registeredTo",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -4562,6 +6831,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -4572,7 +6861,7 @@
           "Stickers and reprints"
         ],
         "summary": "Selectable layouts from the sticker layout file (EDMRS_STICKER_LAYOUTS, default src/config/sticker-layouts.json)",
-        "description": "SRS: FR-QR-005",
+        "description": "SRS: FR-QR-005\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -4581,6 +6870,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4594,7 +6903,7 @@
           "Stickers and reprints"
         ],
         "summary": "Generate a sheet PDF for 1 to 500 devices the caller prints for (one device outside scope refuses the job)",
-        "description": "SRS: FR-QR-005, FR-QR-006, FR-QR-007, BR-12",
+        "description": "SRS: FR-QR-005, FR-QR-006, FR-QR-007, BR-12\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -4609,6 +6918,26 @@
           },
           "400": {
             "description": "Error: LAYOUT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
             "content": {
               "application/json": {
                 "schema": {
@@ -4643,7 +6972,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "deviceIds": {
+                    "type": "string"
+                  },
+                  "layoutId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceIds"
+                ]
               }
             }
           }
@@ -4656,7 +6996,7 @@
           "Stickers and reprints"
         ],
         "summary": "Download a sheet (only the printer responsible for all its devices)",
-        "description": "SRS: FR-QR-007",
+        "description": "SRS: FR-QR-007\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -4676,6 +7016,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4709,7 +7069,7 @@
           "Stickers and reprints"
         ],
         "summary": "Confirm a sheet printed (skips devices reissued since)",
-        "description": "SRS: FR-QR-008",
+        "description": "SRS: FR-QR-008\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -4729,6 +7089,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4762,7 +7142,7 @@
           "Stickers and reprints"
         ],
         "summary": "Record a printed sheet delivered (only devices still PRINTED become DELIVERED)",
-        "description": "SRS: FR-QR-009",
+        "description": "SRS: FR-QR-009\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -4782,6 +7162,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4812,7 +7212,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "deliveryDate": {
+                    "type": "string"
+                  },
+                  "recipientNote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deliveryDate"
+                ]
               }
             }
           }
@@ -4825,7 +7236,7 @@
           "Stickers and reprints"
         ],
         "summary": "Record printed stickers delivered, one or many",
-        "description": "SRS: FR-QR-009",
+        "description": "SRS: FR-QR-009\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -4834,6 +7245,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4864,7 +7295,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "deviceIds": {
+                    "type": "string"
+                  },
+                  "deliveryDate": {
+                    "type": "string"
+                  },
+                  "recipientNote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceIds",
+                  "deliveryDate"
+                ]
               }
             }
           }
@@ -4877,7 +7323,7 @@
           "Stickers and reprints"
         ],
         "summary": "Reprint requests (default PENDING): printers see the devices they print for; Branch Admins and Owners see their own branch (read only)",
-        "description": "SRS: FR-QR-010, FR-QR-011",
+        "description": "SRS: FR-QR-010, FR-QR-011\n\n**Required Roles:** Super Admin, Chain Admin, Branch Admin, Owner",
         "parameters": [
           {
             "name": "status",
@@ -4899,6 +7345,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -4907,7 +7373,7 @@
           "Stickers and reprints"
         ],
         "summary": "Request a reprint with a reason (one pending request per device)",
-        "description": "SRS: FR-QR-010, FR-NT-001",
+        "description": "SRS: FR-QR-010, FR-NT-001\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [],
         "responses": {
           "200": {
@@ -4916,6 +7382,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -4946,7 +7432,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceId",
+                  "reason"
+                ]
               }
             }
           }
@@ -4959,7 +7457,7 @@
           "Stickers and reprints"
         ],
         "summary": "Approve (revokes the old token, issues a new one, Not printed) or reject (reason required; previous status restored)",
-        "description": "SRS: FR-QR-011, BR-04, BR-05, BR-06, NFR-REL-001",
+        "description": "SRS: FR-QR-011, BR-04, BR-05, BR-06, NFR-REL-001\n\n**Required Roles:** Super Admin, Chain Admin",
         "parameters": [
           {
             "name": "id",
@@ -4979,6 +7477,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5009,7 +7527,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
               }
             }
           }
@@ -5022,13 +7551,14 @@
           "Issues"
         ],
         "summary": "Issues in scope, paged and sorted; print=1 for a statement",
-        "description": "SRS: FR-IS-002, FR-IS-006, UI-030-1",
+        "description": "SRS: FR-IS-002, FR-IS-006, UI-030-1\n\n**Required Roles:** Chain Admin, Branch Admin, Chain Engineer, Owner, Technician",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -5037,13 +7567,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5070,6 +7601,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5087,6 +7619,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5095,6 +7628,7 @@
           {
             "name": "deviceId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5103,6 +7637,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5111,6 +7646,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5127,6 +7663,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -5135,7 +7691,7 @@
           "Issues"
         ],
         "summary": "Raise an issue about an active device",
-        "description": "SRS: FR-IS-001, BR-10",
+        "description": "SRS: FR-IS-001, BR-10\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [],
         "responses": {
           "200": {
@@ -5144,6 +7700,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5174,7 +7750,23 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceId",
+                  "title",
+                  "description"
+                ]
               }
             }
           }
@@ -5187,13 +7779,14 @@
           "Issues"
         ],
         "summary": "Raised, pending, solved and removed counts, and the branches to filter by",
-        "description": "SRS: FR-IS-006",
+        "description": "SRS: FR-IS-006\n\n**Required Roles:** Chain Admin, Branch Admin, Chain Engineer, Owner, Technician",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -5202,13 +7795,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5235,6 +7829,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5252,6 +7847,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5260,6 +7856,7 @@
           {
             "name": "deviceId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5268,6 +7865,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5276,6 +7874,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5289,6 +7888,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5302,13 +7921,14 @@
           "Issues"
         ],
         "summary": "The filtered issue list as CSV",
-        "description": "SRS: FR-IS-006",
+        "description": "SRS: FR-IS-006\n\n**Required Roles:** Chain Admin, Branch Admin, Chain Engineer, Owner, Technician",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -5317,13 +7937,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5350,6 +7971,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5367,6 +7989,7 @@
           {
             "name": "branchId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5375,6 +7998,7 @@
           {
             "name": "deviceId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5383,6 +8007,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5391,6 +8016,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5407,6 +8033,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -5417,7 +8063,7 @@
           "Issues"
         ],
         "summary": "One issue in scope",
-        "description": "SRS: FR-IS-002, BR-17",
+        "description": "SRS: FR-IS-002, BR-17\n\n**Required Roles:** Chain Admin, Branch Admin, Chain Engineer, Owner, Technician",
         "parameters": [
           {
             "name": "id",
@@ -5437,6 +8083,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5460,7 +8126,7 @@
           "Issues"
         ],
         "summary": "The raiser withdraws an issue while it is Raised (status Removed)",
-        "description": "SRS: FR-IS-003",
+        "description": "SRS: FR-IS-003\n\n**Required Roles:** Branch Admin, Owner",
         "parameters": [
           {
             "name": "id",
@@ -5480,6 +8146,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5523,7 +8199,7 @@
           "Issues"
         ],
         "summary": "Start work (Raised to Pending)",
-        "description": "SRS: FR-IS-004",
+        "description": "SRS: FR-IS-004\n\n**Required Roles:** Technician",
         "parameters": [
           {
             "name": "id",
@@ -5543,6 +8219,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5573,7 +8269,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
               }
             }
           }
@@ -5586,7 +8290,7 @@
           "Issues"
         ],
         "summary": "Solve: the scanned or typed code must be the issue's device; adds the service record in the same step",
-        "description": "SRS: FR-IS-005, BR-14, NFR-REL-001",
+        "description": "SRS: FR-IS-005, BR-14, NFR-REL-001\n\n**Required Roles:** Technician",
         "parameters": [
           {
             "name": "id",
@@ -5606,6 +8310,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5646,7 +8360,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "deviceCode": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "submissionKey": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "description"
+                ]
               }
             }
           }
@@ -5659,13 +8390,14 @@
           "Points ledgers"
         ],
         "summary": "Client ledger in scope with running balance; print=1 for a statement",
-        "description": "SRS: FR-PL-001, FR-PL-006, UI-030-4",
+        "description": "SRS: FR-PL-001, FR-PL-006, UI-030-4\n\n**Required Roles:** Super Admin, Chain Admin, Owner",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -5674,13 +8406,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5707,6 +8440,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5724,6 +8458,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5732,6 +8467,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5740,6 +8476,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5756,6 +8493,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -5766,7 +8523,7 @@
           "Points ledgers"
         ],
         "summary": "Clients' outstanding points aged 0-30, 31-60, 61-90, 90+ days (settlements applied to the oldest points first)",
-        "description": "SRS: FR-PL-007",
+        "description": "SRS: FR-PL-007\n\n**Required Roles:** Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -5775,6 +8532,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5788,7 +8565,7 @@
           "Points ledgers"
         ],
         "summary": "The filtered client ledger as CSV or PDF (format=csv|pdf)",
-        "description": "SRS: FR-PL-009",
+        "description": "SRS: FR-PL-009\n\n**Required Roles:** Super Admin, Chain Admin, Owner",
         "parameters": [
           {
             "name": "type",
@@ -5802,6 +8579,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5810,6 +8588,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5818,6 +8597,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5835,6 +8615,7 @@
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5843,6 +8624,7 @@
           {
             "name": "dir",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -5859,6 +8641,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -5869,7 +8671,7 @@
           "Points ledgers"
         ],
         "summary": "Record a client settlement of a positive number of points (never below zero)",
-        "description": "SRS: FR-PL-003, FR-PL-004, FR-PL-008, BR-09, BR-18",
+        "description": "SRS: FR-PL-003, FR-PL-004, FR-PL-008, BR-09, BR-18\n\n**Required Roles:** Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -5892,6 +8694,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -5918,7 +8740,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "externalReference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "clientId",
+                  "points",
+                  "remark"
+                ]
               }
             }
           }
@@ -5931,7 +8772,7 @@
           "Points ledgers"
         ],
         "summary": "Record a signed client adjustment with a reason",
-        "description": "SRS: FR-PL-003, FR-PL-008, BR-08, BR-18",
+        "description": "SRS: FR-PL-003, FR-PL-008, BR-08, BR-18\n\n**Required Roles:** Super Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -5940,6 +8781,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -5970,7 +8831,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "clientId": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "externalReference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "clientId",
+                  "points",
+                  "remark"
+                ]
               }
             }
           }
@@ -5983,7 +8863,7 @@
           "Points ledgers"
         ],
         "summary": "Reverse one client-ledger entry (once only, with a reason)",
-        "description": "SRS: FR-PL-005, BR-08, BR-09",
+        "description": "SRS: FR-PL-005, BR-08, BR-09\n\n**Required Roles:** Super Admin",
         "parameters": [
           {
             "name": "id",
@@ -6007,6 +8887,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -6033,7 +8933,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
               }
             }
           }
@@ -6046,13 +8954,14 @@
           "Points ledgers"
         ],
         "summary": "Business Group ledger (Super Admin: own group); print=1 for a statement",
-        "description": "SRS: FR-PL-001, FR-PL-006, UI-030-4",
+        "description": "SRS: FR-PL-001, FR-PL-006, UI-030-4\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "page",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: page"
           },
@@ -6061,13 +8970,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "number"
+              "type": "string"
             },
             "description": "Query parameter: pageSize"
           },
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6094,6 +9004,7 @@
           {
             "name": "search",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6111,6 +9022,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6119,6 +9031,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6127,6 +9040,7 @@
           {
             "name": "businessGroupId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6135,6 +9049,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6151,6 +9066,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -6161,7 +9096,7 @@
           "Points ledgers"
         ],
         "summary": "The filtered Business Group ledger as CSV or PDF (format=csv|pdf)",
-        "description": "SRS: FR-PL-009",
+        "description": "SRS: FR-PL-009\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "type",
@@ -6175,6 +9110,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6183,6 +9119,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6191,6 +9128,7 @@
           {
             "name": "businessGroupId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6199,6 +9137,7 @@
           {
             "name": "clientId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6216,6 +9155,7 @@
           {
             "name": "sort",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6224,6 +9164,7 @@
           {
             "name": "dir",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6240,6 +9181,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -6250,7 +9211,7 @@
           "Points ledgers"
         ],
         "summary": "Record a Business Group settlement (never below zero)",
-        "description": "SRS: FR-PL-003, FR-PL-004, BR-09, BR-18",
+        "description": "SRS: FR-PL-003, FR-PL-004, BR-09, BR-18\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -6259,6 +9220,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6289,7 +9270,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "businessGroupId": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "externalReference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "businessGroupId",
+                  "points",
+                  "remark"
+                ]
               }
             }
           }
@@ -6302,7 +9302,7 @@
           "Points ledgers"
         ],
         "summary": "Record a signed Business Group adjustment with a reason",
-        "description": "SRS: FR-PL-003, BR-08, BR-18",
+        "description": "SRS: FR-PL-003, BR-08, BR-18\n\n**Required Roles:** Supreme Admin",
         "parameters": [],
         "responses": {
           "200": {
@@ -6311,6 +9311,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6341,7 +9361,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "businessGroupId": {
+                    "type": "string"
+                  },
+                  "points": {
+                    "type": "string"
+                  },
+                  "remark": {
+                    "type": "string"
+                  },
+                  "externalReference": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "businessGroupId",
+                  "points",
+                  "remark"
+                ]
               }
             }
           }
@@ -6354,7 +9393,7 @@
           "Points ledgers"
         ],
         "summary": "Reverse one Business Group ledger entry (once only)",
-        "description": "SRS: FR-PL-005, BR-09",
+        "description": "SRS: FR-PL-005, BR-09\n\n**Required Roles:** Supreme Admin",
         "parameters": [
           {
             "name": "id",
@@ -6378,6 +9417,26 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Error: NOT_FOUND",
             "content": {
@@ -6404,7 +9463,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
               }
             }
           }
@@ -6417,7 +9484,7 @@
           "Dashboard and audit"
         ],
         "summary": "Role-specific figures, all computed from stored data",
-        "description": "SRS: FR-DB-001, FR-DB-002, FR-DB-003, FR-DB-004, FR-DB-005, FR-DB-006, BR-11",
+        "description": "SRS: FR-DB-001, FR-DB-002, FR-DB-003, FR-DB-004, FR-DB-005, FR-DB-006, BR-11\n\n**Required Roles:** Supreme Admin, Super Admin, Chain Admin, Branch Admin, Owner, Technician",
         "parameters": [],
         "responses": {
           "200": {
@@ -6426,6 +9493,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -6439,11 +9526,12 @@
           "Dashboard and audit"
         ],
         "summary": "Newest 500 audit entries matching the filters (Super Admin: own group)",
-        "description": "SRS: FR-AL-002, FR-AL-003",
+        "description": "SRS: FR-AL-002, FR-AL-003\n\n**Required Roles:** Supreme Admin, Super Admin",
         "parameters": [
           {
             "name": "actor",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6452,6 +9540,7 @@
           {
             "name": "entityType",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6460,6 +9549,7 @@
           {
             "name": "entityId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6468,6 +9558,7 @@
           {
             "name": "action",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6476,6 +9567,7 @@
           {
             "name": "from",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6484,6 +9576,7 @@
           {
             "name": "to",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             },
@@ -6497,6 +9590,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid or missing authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
